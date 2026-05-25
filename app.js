@@ -1,21 +1,35 @@
 const path = require("node:path");
-const express = require("express"); 
-require("dotenv").config(); 
+const express = require("express");
+require("dotenv").config();
 
-const indexRouter = require("./routes/indexRouter"); 
+const passport = require("passport");
+const {
+  userLogin,
+  session,
+  serializer,
+  deserializer,
+} = require("./config/passport");
 
-const app = express(); 
-app.set("views", path.join(__dirname, "views")); 
-app.set("view engine", "ejs"); 
+const indexRouter = require("./routes/indexRouter");
 
-app.use(express.urlencoded({ extended: false })); 
+const app = express();
+app.set("views", path.join(__dirname, "views"));
+app.set("view engine", "ejs");
+app.use(express.urlencoded({ extended: false }));
 
-app.use("/", indexRouter); 
+app.use(session);
+app.use(passport.session());
 
-const PORT = process.env.EXPRESS_PORT || 3000
+passport.use(userLogin);
+passport.serializeUser(serializer); 
+passport.deserializeUser(deserializer); 
+
+app.use("/", indexRouter);
+
+const PORT = process.env.EXPRESS_PORT || 3000;
 app.listen(PORT || 3000, (error) => {
   if (error) {
-    throw error; 
+    throw error;
   }
-  console.log("File uploader app - listening on port 3000"); 
-})
+  console.log("File uploader app - listening on port 3000");
+});
