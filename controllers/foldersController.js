@@ -31,6 +31,24 @@ async function renderHomeFolder(req, res) {
   }
 }
 
+// Helper for getting parent folders given a folder
+async function getParentFolders(folder) {
+  let currentFolder = folder;
+  const parentFolders = [];
+  while (true) {
+    if (currentFolder.parentId) {
+      const parentFolder = await prisma.folder.findUnique({
+        where: { id: currentFolder.parentId },
+      });
+      parentFolders.unshift({ ...parentFolder });
+      currentFolder = parentFolder;
+    } else {
+      break;
+    }
+  }
+  return parentFolders;
+}
+
 async function renderSubFolder(req, res) {
   if (req.user) {
     // Get current folder
@@ -40,19 +58,7 @@ async function renderSubFolder(req, res) {
     });
 
     // Get parent folders for generating dir path
-    let currentFolder = folder;
-    const parentFolders = [];
-    while (true) {
-      if (currentFolder.parentId) {
-        const parentFolder = await prisma.folder.findUnique({
-          where: { id: currentFolder.parentId },
-        });
-        parentFolders.unshift({ ...parentFolder });
-        currentFolder = parentFolder;
-      } else {
-        break;
-      }
-    }
+    const parentFolders = await getParentFolders(folder);
 
     // Parent folders are for navigation, while also displaying subfolders and files
     res.render("folders/subfolder", {
@@ -65,19 +71,54 @@ async function renderSubFolder(req, res) {
   }
 }
 
-async function createHomeFolderGet(req, res) {
-  // if (req.params.folderId) {
-  //   currentFolder = await prisma.folder.findUnique({
-  //     where: { id: req.params.folderId },
-  //   });
-  // } else {
-  //   currentFolder = "Home"; 
-  // }
-  res.render("folders/new");
+async function createFolderGet(req, res) {
+  if (req.params.folderId) {
+    const currentFolder = await prisma.folder.findUnique({
+      where: { id: req.params.folderId },
+      include: { subfolders: true },
+    });
+    const parentFolders = await getParentFolders(currentFolder);
+    res.render("folders/new", {
+      folder: currentFolder,
+      parentFolders: parentFolders,
+      subfolders: currentFolder.subfolders,
+    });
+  } else {
+    const folders = await prisma.folder.findMany({
+      where: {
+        userId: req.user.id,
+        parentId: null,
+      },
+    });
+    res.render("folders/new", {
+      folder: null,
+      parentFolders: null,
+      subfolders: folders,
+    });
+  }
+}
+
+async function createFolderPost(req, res) {
+  const parent = req.params.folderId
+    ? { connect: { id: req.params.folderId } }
+    : undefined;
+  const folder = await prisma.folder.create({
+    data: {
+      name: req.body.folderName,
+      user: { connect: { id: req.user.id } },
+      parent: parent,
+    },
+  });
+  if (req.params.folderId) {
+    res.redirect(`/folders/${req.params.folderId}`);
+  } else {
+    res.redirect("/");
+  }
 }
 
 module.exports = {
   renderHomeFolder,
   renderSubFolder,
-  createHomeFolderGet,
+  createFolderGet,
+  createFolderPost,
 };

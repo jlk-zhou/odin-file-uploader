@@ -6,12 +6,35 @@
   <title>File Uploader</title>
 </head>
 <body>
-  <h1>Create a Folder</h1>
-  <form action="/new" method="POST">
+  <h1>
+    Home/
+    <% if (parentFolders) { %>
+      <% parentFolders.forEach(parentFolder => { %>
+        <%= parentFolder.name %>/
+      <% }) %>
+    <%= folder.name %>/
+    <% } %>
+  </h1>
+  <ul>
+    <% subfolders.forEach(subfolder => { %>
+      <li>
+        <p><%= subfolder.name %>/</p>
+      </li>
+    <% }) %>
+  </ul>
+  <% if (folder) { %>
+    <form action="/folders/<%= folder.id %>/new" method="POST">
+  <% } else { %>
+    <form action="/folders/new" method="POST">
+  <% } %>
     <label for="folder-name">Folder Name:</label>
-    <input type="text" name="folerName" id="folder-name" placeholder="new-folder">
+    <input type="text" name="folderName" id="folder-name" placeholder="new-folder">
     <button type="submit">Create</button>
   </form>
-  <a href="/">Back to Home</a>
+  <% if (folder) { %>
+    <a href="/folders/<%= folder.id %>">Cancel</a>
+  <% } else { %>
+    <a href="/folders">Cancel</a>
+  <% } %>
 </body>
 </html>

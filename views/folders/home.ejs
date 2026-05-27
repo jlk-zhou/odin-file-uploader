@@ -6,19 +6,21 @@
   <title>File Uploader</title>
 </head>
 <body>
-  <h1>Home</h1>
+  <h1>Home/</h1>
   <p>Welcome back, <%= user.username %>!</p>
-  <% folders.forEach(folder => { %>
-    <p>
-      <a href="/folders/<%= folder.id %>"><%= folder.name %>/</a>
-    </p>
-  <% }) %>
-  <% files.forEach(file => { %>
-    <p>
-      <a href="<%= file.storageKey %>"><%= file.name %></a>
-      <a href="/files/delete/<%= file.id %>">Delete</a>
-    </p>
-  <% }) %>
+  <ul>
+    <% folders.forEach(folder => { %>
+      <li>
+        <a href="/folders/<%= folder.id %>"><%= folder.name %>/</a>
+      </li>
+    <% }) %>
+    <% files.forEach(file => { %>
+      <li>
+        <a href="<%= file.storageKey %>"><%= file.name %></a>
+        <a href="/files/delete/<%= file.id %>">Delete</a>
+      </li>
+    <% }) %>
+  </ul>
   <a href="/folders/new">Create a Folder</a>
   <a href="/files/upload">Upload a File</a>
   <a href="/log-out">Log Out</a>
