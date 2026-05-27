@@ -11,7 +11,10 @@
   <ul>
     <% folders.forEach(folder => { %>
       <li>
-        <a href="/folders/<%= folder.id %>"><%= folder.name %>/</a>
+        <p>
+          <a href="/folders/<%= folder.id %>"><%= folder.name %>/</a>
+          <a href="/folders/delete/<%= folder.id %>">Delete</a>
+        </p>
       </li>
     <% }) %>
     <% files.forEach(file => { %>

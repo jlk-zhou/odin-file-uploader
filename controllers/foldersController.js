@@ -116,9 +116,22 @@ async function createFolderPost(req, res) {
   }
 }
 
+async function deleteFolder(req, res) {
+  const deleteFolder = await prisma.folder.delete({
+    where: {
+      id: req.params.folderId,
+    },
+  });
+  const redirectUrl = deleteFolder.parentId
+    ? `/folders/${deleteFolder.parentId}`
+    : "/folders";
+  res.redirect(redirectUrl);
+}
+
 module.exports = {
   renderHomeFolder,
   renderSubFolder,
   createFolderGet,
   createFolderPost,
+  deleteFolder,
 };
