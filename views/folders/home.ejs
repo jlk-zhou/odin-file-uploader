@@ -8,6 +8,11 @@
 <body>
   <h1>Home</h1>
   <p>Welcome back, <%= user.username %>!</p>
+  <% folders.forEach(folder => { %>
+    <p>
+      <a href="/folders/<%= folder.id %>"><%= folder.name %>/</a>
+    </p>
+  <% }) %>
   <% files.forEach(file => { %>
     <p>
       <a href="<%= file.storageKey %>"><%= file.name %></a>
