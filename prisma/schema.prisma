@@ -15,9 +15,11 @@ datasource db {
 }
 
 model User {
-  id       Int    @id @default(autoincrement())
-  username String @unique @db.VarChar(140)
+  id       String   @id @default(uuid()) @db.Uuid
+  username String   @unique @db.VarChar(140)
   password String
+  folders  Folder[]
+  files    File[]
 }
 
 model Session {
@@ -25,4 +27,47 @@ model Session {
   sid       String   @unique
   data      String   @db.Text
   expiresAt DateTime
+}
+
+model Folder {
+  // Metadata
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relation to Users
+  userId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Relation to Parents and children
+  parentId   String? @db.Uuid
+  parent     Folder?  @relation("FolderHierarchy", fields: [parentId], onDelete: Cascade, references: [id])
+  subfolders Folder[] @relation("FolderHierarchy")
+
+  // Relation to files
+  files File[]
+
+  @@index([userId, parentId])
+}
+
+model File {
+  // Metadata
+  id         String   @id @default(uuid()) @db.Uuid
+  name       String
+  size       Int
+  mimeType   String
+  storageKey String
+  createAt   DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relation to Users
+  userId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Relation to folders
+  folderId String? @db.Uuid
+  folder   Folder? @relation(fields: [folderId], references: [id], onDelete: Cascade)
+
+  @@index([userId, folderId])
 }

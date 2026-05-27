@@ -10,6 +10,8 @@ const {
   deserializer,
 } = require("./config/passport");
 
+const foldersRouter = require("./routes/foldersRouter"); 
+const filesRouter = require("./routes/filesRouter"); 
 const indexRouter = require("./routes/indexRouter");
 
 const app = express();
@@ -24,6 +26,8 @@ passport.use(userLogin);
 passport.serializeUser(serializer); 
 passport.deserializeUser(deserializer); 
 
+app.use("/folders", foldersRouter); 
+app.use("/files", filesRouter); 
 app.use("/", indexRouter);
 
 const PORT = process.env.EXPRESS_PORT || 3000;

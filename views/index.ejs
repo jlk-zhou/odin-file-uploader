@@ -6,27 +6,22 @@
     <title>File Uploader</title>
   </head>
   <body>
-    <h1>Home</h1>
-    <% if (locals.user) { %>
-      <p>Welcome back, <%= user.username %>!</p>
-      <a href="/log-out">Log Out</a>
-    <% } else { %>
-      <p>Welcome! Please log in.</p>
-      <form action="/log-in" method="POST">
-        <label for="username">Username:</label>
-        <input
-          type="text"
-          id="username"
-          name="username"
-          placeholder="Yamada Taro"
-        />
-        <br>
-        <label for="password">Password:</label>
-        <input type="password" id="password" name="password" />
-        <br>
-        <button type="submit">Log In</button>
-      </form>
-      <p>Don't have an account? <a href="/sign-up">Sign Up</a> here</p>
-    <% } %>
-    </body>
+    <h1>Log In</h1>
+    <p>Welcome! Please log in.</p>
+    <form action="/log-in" method="POST">
+      <label for="username">Username:</label>
+      <input
+        type="text"
+        id="username"
+        name="username"
+        placeholder="Yamada Taro"
+      />
+      <br>
+      <label for="password">Password:</label>
+      <input type="password" id="password" name="password" />
+      <br>
+      <button type="submit">Log In</button>
+    </form>
+    <p>Don't have an account? <a href="/sign-up">Sign Up</a> here</p>
+  </body>
 </html>

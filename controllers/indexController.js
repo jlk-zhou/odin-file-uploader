@@ -1,10 +1,14 @@
 const { validationResult } = require("express-validator");
-const validators= require("../config/validators");
-const { prisma } = require('../lib/prisma.js'); 
-const bcrypt = require("bcryptjs"); 
+const validators = require("../config/validators");
+const { prisma } = require("../lib/prisma.js");
+const bcrypt = require("bcryptjs");
 
 async function renderIndexPage(req, res) {
-  res.render("index", { user: req.user });
+  if (req.user) {
+    res.redirect("/folders");
+  } else {
+    res.render("index");
+  }
 }
 
 async function signUpGet(req, res) {
@@ -21,32 +25,32 @@ const signUpPost = [
       });
     }
     try {
-      const hashedPassword = await bcrypt.hash(req.body.password, 10); 
+      const hashedPassword = await bcrypt.hash(req.body.password, 10);
       await prisma.user.create({
         data: {
-          username: req.body.username, 
-          password: hashedPassword, 
-        }
-      })
+          username: req.body.username,
+          password: hashedPassword,
+        },
+      });
     } catch (err) {
-      return next(err); 
+      return next(err);
     }
-    res.redirect("/"); 
+    res.redirect("/");
   },
 ];
 
 const logOut = (req, res, next) => {
   req.logout((err) => {
     if (err) {
-      return next(err); 
+      return next(err);
     }
-    res.redirect("/"); 
-  })
-}
+    res.redirect("/");
+  });
+};
 
 module.exports = {
   renderIndexPage,
   signUpGet,
-  signUpPost, 
-  logOut, 
+  signUpPost,
+  logOut,
 };
