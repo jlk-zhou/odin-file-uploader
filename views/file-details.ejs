@@ -21,7 +21,7 @@
       Uploaded At: <%= file.createAt %>
     </li>
   </ul>
-  <a href="/files/download/<%= file.id %>">Download</a>
+  <a href="<%= file.storageKey %>?download=<%= file.name %>">Download</a>
   <a href="/folders/<%= file.folderId %>">Back</a>
 </body>
 </html>

@@ -1,6 +1,8 @@
 const { prisma } = require("../lib/prisma.js");
 const { unlink } = require("node:fs");
 const path = require("node:path");
+const supabase = require("../lib/supabase.js");
+require("dotenv").config();
 
 async function uploadGet(req, res) {
   if (req.user) {
@@ -13,12 +15,34 @@ async function uploadGet(req, res) {
 }
 
 async function uploadPost(req, res) {
+  const id = crypto.randomUUID();
+
+  // Upload binary to supabase
+  const { data, error } = await supabase.storage
+    .from("file")
+    .upload(
+      `uploads/${id}.${req.file.mimetype.split("/")[1]}`,
+      req.file.buffer,
+      {
+        cacheControl: "3600",
+        upsert: false,
+      },
+    );
+  if (error) {
+    throw Error(error);
+  }
+
+  // Get public url for file to be stored in db
+  const publicUrl = `${process.env.SUPABASE_URL}/storage/v1/object/public/file/uploads/${id}.${req.file.mimetype.split("/")[1]}`;
+
+  // Create a new record in prisma db
   const query = {
     data: {
+      id: id,
       name: req.file.originalname,
       size: req.file.size,
       mimeType: req.file.mimetype,
-      storageKey: req.file.path,
+      storageKey: publicUrl,
       user: {
         connect: { id: req.user.id },
       },
@@ -28,6 +52,8 @@ async function uploadPost(req, res) {
     query.data.folder = { connect: { id: req.params.folderId } };
   }
   const file = await prisma.file.create(query);
+
+  // Render parent folder page
   res.redirect(`/folders/${req.params.folderId ? req.params.folderId : ""}`);
 }
 
@@ -54,26 +80,22 @@ async function renderFileDetails(req, res) {
   res.render("file-details", { file: file, fileSize: fileSize });
 }
 
-async function downloadFile(req, res) {
-  const file = await prisma.file.findUnique({
-    where: {
-      userId: req.user.id, 
-      id: req.params.fileId, 
-    }
-  }); 
-  const filePath = path.join(__dirname, "/..", file.storageKey); 
-  res.download(filePath); 
-}
-
 async function deleteFile(req, res) {
+  // Delete record from db
   const deleteFile = await prisma.file.delete({
     where: {
       id: req.params.fileId,
     },
   });
-  // unlink(path.resolve(`./${deleteFile.storageKey}`), (err) => {
-  //   if (err) throw err;
-  // });
+
+  // Delete binary from supabase
+  const { data, error } = await supabase.storage
+    .from("file")
+    .remove([`uploads/${req.params.fileId}.${deleteFile.mimeType.split("/")[1]}`]);
+  if (error) {
+    throw Error(error);
+  }
+
   res.redirect(`/folders/${deleteFile.folderId ? deleteFile.folderId : ""}`);
 }
 
@@ -81,6 +103,5 @@ module.exports = {
   uploadGet,
   uploadPost,
   renderFileDetails,
-  downloadFile, 
   deleteFile,
 };
