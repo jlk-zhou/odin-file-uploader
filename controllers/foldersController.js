@@ -116,6 +116,25 @@ async function createFolderPost(req, res) {
   }
 }
 
+async function renameFolderGet(req, res) {
+  const folder = await prisma.folder.findUnique({
+    where: { id: req.params.folderId },
+  });
+  res.render("folders/rename", { folder: folder });
+}
+
+async function renameFolderPost(req, res) {
+  const folder = await prisma.folder.update({
+    where: { id: req.params.folderId },
+    data: { name: req.body.newFolderName },
+  });
+  if (folder.parentId) {
+    res.redirect(`/folders/${folder.parentId}`);
+  } else {
+    res.redirect("/folders"); 
+  }
+}
+
 async function deleteFolder(req, res) {
   const deleteFolder = await prisma.folder.delete({
     where: {
@@ -133,5 +152,7 @@ module.exports = {
   renderSubFolder,
   createFolderGet,
   createFolderPost,
+  renameFolderGet,
+  renameFolderPost,
   deleteFolder,
 };

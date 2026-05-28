@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>File Uploader</title>
+</head>
+<body>
+  <h1>Rename Folder: <%= folder.name %></h1>
+  <form action="/folders/rename/<%= folder.id %>" method="POST">
+    <label for="new-folder-name">New Folder Name:</label>
+    <input type="text" id="new-folder-name" name="newFolderName" value="<%= folder.name %>">
+    <button type="submit">Save</button>
+  </form>
+  <a href="/folders/<%= folder.parentId %>">Cancel</a>
+</body>
+</html>
