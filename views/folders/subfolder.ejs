@@ -23,9 +23,16 @@
         </p>
       </li>
     <% }) %>
+    <% files.forEach(file => { %>
+      <li>
+        <a href="<%= file.storageKey %>"><%= file.name %></a>
+        <a href="/files/<%= file.id %>">Details</a>
+        <a href="/files/delete/<%= file.id %>">Delete</a>
+      </li>
+    <% }) %>
   </ul>
   <a href="/folders/<%= folder.id %>/new">Create a Folder</a>
-  <a href="/files/<%= folder.id %>/upload">Upload a File</a>
+  <a href="/files/upload/<%= folder.id %>">Upload a File</a>
   <a href="/log-out">Log Out</a>
 </body>
 </html>

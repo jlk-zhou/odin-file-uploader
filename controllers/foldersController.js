@@ -60,11 +60,17 @@ async function renderSubFolder(req, res) {
     // Get parent folders for generating dir path
     const parentFolders = await getParentFolders(folder);
 
+    // Get files within this folder
+    const files = await prisma.file.findMany({
+      where: { userId: req.user.id, folderId: req.params.folderId },
+    });
+
     // Parent folders are for navigation, while also displaying subfolders and files
     res.render("folders/subfolder", {
       folder: folder,
       parentFolders: parentFolders,
       subfolders: folder.subfolders,
+      files: files, 
     });
   } else {
     res.render("/");
@@ -131,7 +137,7 @@ async function renameFolderPost(req, res) {
   if (folder.parentId) {
     res.redirect(`/folders/${folder.parentId}`);
   } else {
-    res.redirect("/folders"); 
+    res.redirect("/folders");
   }
 }
 

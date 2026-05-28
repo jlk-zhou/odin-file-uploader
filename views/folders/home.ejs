@@ -21,6 +21,7 @@
     <% files.forEach(file => { %>
       <li>
         <a href="<%= file.storageKey %>"><%= file.name %></a>
+        <a href="/files/<%= file.id %>">Details</a>
         <a href="/files/delete/<%= file.id %>">Delete</a>
       </li>
     <% }) %>
