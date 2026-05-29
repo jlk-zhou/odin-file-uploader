@@ -13,7 +13,18 @@ const validateUser = [
   body("username")
     .trim()
     .isLength({ min: 1, max: 20 })
-    .withMessage(`Username ${lengthErr(1, 20)}`),
+    .withMessage(`Username ${lengthErr(1, 20)}`)
+    .custom(async (value) => {
+      const user = await prisma.user.findFirst({
+        where: {
+          name: value,
+        },
+      });
+      if (user) {
+        throw new Error("Username already taken.");
+      }
+    })
+    .withMessage("Username already taken."),
   body("password")
     .trim()
     .isStrongPassword({
