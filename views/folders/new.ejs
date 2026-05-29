@@ -22,6 +22,7 @@
       </li>
     <% }) %>
   </ul>
+  <%- include('../partials/errors.ejs') %>
   <% if (folder) { %>
     <form action="/folders/<%= folder.id %>/new" method="POST">
   <% } else { %>

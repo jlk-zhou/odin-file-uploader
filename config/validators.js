@@ -1,7 +1,10 @@
 const { body } = require("express-validator");
+const { prisma } = require("../lib/prisma.js");
 
 const lengthErr = (min, max) => `must be between ${min} and ${max} characters.`;
 const maxLengthErr = (max) => `must not exceed ${max} characters.`;
+const emptyErr = "must not be empty.";
+const nameTakenErr = "name already taken.";
 const weakPasswordErr = `
 must contain at least 8 characters, of which at least 1 lower case and upper case letters, and 1 number.
 `;
@@ -27,12 +30,73 @@ const validateUser = [
     .trim()
     .notEmpty()
     .withMessage("Please type in the same password again.")
-    .custom((value, {req}) => {
-      return value === req.body.password; 
+    .custom((value, { req }) => {
+      return value === req.body.password;
     })
-    .withMessage("Passwords do not match."), 
+    .withMessage("Passwords do not match."),
+];
+
+const validateFolder = [
+  body("folderName")
+    .trim()
+    .notEmpty()
+    .withMessage(`Folder name ${emptyErr}`)
+    .custom(async (value, { req }) => {
+      let folder;
+      req.params.folderId
+        ? (folder = await prisma.folder.findFirst({
+            where: {
+              parentId: req.params.folderId,
+              name: value,
+            },
+          }))
+        : (folder = await prisma.folder.findFirst({
+            where: {
+              parentId: null,
+              name: value,
+            },
+          }));
+      if (folder) {
+        throw new Error(`Folder ${nameTakenErr}`);
+      }
+    })
+    .withMessage(`Folder ${nameTakenErr}`),
+];
+
+const validateFolderRename = [
+  body("newFolderName")
+    .trim()
+    .notEmpty()
+    .withMessage(`Folder name ${emptyErr}`)
+    .custom(async (value, { req }) => {
+      const folder = await prisma.folder.findUnique({
+        where: {
+          id: req.params.folderId,
+        },
+        include: {
+          parent: true,
+        },
+      });
+
+      const siblings = await prisma.folder.findMany({
+        where: {
+          parentId: folder.parentId,
+        },
+      });
+
+      const takenNames = siblings.map((folder) => {
+        return folder.name;
+      });
+
+      if (takenNames.includes(value)) {
+        throw new Error(`Folder ${nameTakenErr}`);
+      }
+    })
+    .withMessage(`Folder ${nameTakenErr}`),
 ];
 
 module.exports = {
-  validateUser, 
-}
+  validateUser,
+  validateFolder,
+  validateFolderRename,
+};

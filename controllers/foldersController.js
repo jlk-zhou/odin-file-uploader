@@ -1,4 +1,7 @@
 const { prisma } = require("../lib/prisma");
+const validators = require("../config/validators");
+const { validationResult } = require("express-validator");
+const { escapeIdentifier } = require("pg");
 
 async function renderHomeFolder(req, res) {
   if (req.user) {
@@ -70,7 +73,7 @@ async function renderSubFolder(req, res) {
       folder: folder,
       parentFolders: parentFolders,
       subfolders: folder.subfolders,
-      files: files, 
+      files: files,
     });
   } else {
     res.render("/");
@@ -104,23 +107,56 @@ async function createFolderGet(req, res) {
   }
 }
 
-async function createFolderPost(req, res) {
-  const parent = req.params.folderId
-    ? { connect: { id: req.params.folderId } }
-    : undefined;
-  const folder = await prisma.folder.create({
-    data: {
-      name: req.body.folderName,
-      user: { connect: { id: req.user.id } },
-      parent: parent,
-    },
-  });
-  if (req.params.folderId) {
-    res.redirect(`/folders/${req.params.folderId}`);
-  } else {
-    res.redirect("/");
-  }
-}
+const createFolderPost = [
+  validators.validateFolder,
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      if (req.params.folderId) {
+        const currentFolder = await prisma.folder.findUnique({
+          where: { id: req.params.folderId },
+          include: { subfolders: true },
+        });
+        const parentFolders = await getParentFolders(currentFolder);
+        return res.status(400).render("folders/new", {
+          folder: currentFolder,
+          parentFolders: parentFolders,
+          subfolders: currentFolder.subfolders,
+          errors: errors.array(),
+        });
+      } else {
+        const folders = await prisma.folder.findMany({
+          where: {
+            userId: req.user.id,
+            parentId: null,
+          },
+        });
+        return res.status(400).render("folders/new", {
+          folder: null,
+          parentFolders: null,
+          subfolders: folders,
+          errors: errors.array(),
+        });
+      }
+    }
+
+    const parent = req.params.folderId
+      ? { connect: { id: req.params.folderId } }
+      : undefined;
+    const folder = await prisma.folder.create({
+      data: {
+        name: req.body.folderName,
+        user: { connect: { id: req.user.id } },
+        parent: parent,
+      },
+    });
+    if (req.params.folderId) {
+      res.redirect(`/folders/${req.params.folderId}`);
+    } else {
+      res.redirect("/");
+    }
+  },
+];
 
 async function renameFolderGet(req, res) {
   const folder = await prisma.folder.findUnique({
@@ -129,17 +165,30 @@ async function renameFolderGet(req, res) {
   res.render("folders/rename", { folder: folder });
 }
 
-async function renameFolderPost(req, res) {
-  const folder = await prisma.folder.update({
-    where: { id: req.params.folderId },
-    data: { name: req.body.newFolderName },
-  });
-  if (folder.parentId) {
-    res.redirect(`/folders/${folder.parentId}`);
-  } else {
-    res.redirect("/folders");
-  }
-}
+const renameFolderPost = [
+  validators.validateFolderRename,
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      const folder = await prisma.folder.findUnique({
+        where: { id: req.params.folderId },
+      });
+      return res.status(400).render("folders/rename", {
+        folder: folder,
+        errors: errors.array(),
+      });
+    }
+    const folder = await prisma.folder.update({
+      where: { id: req.params.folderId },
+      data: { name: req.body.newFolderName },
+    });
+    if (folder.parentId) {
+      res.redirect(`/folders/${folder.parentId}`);
+    } else {
+      res.redirect("/folders");
+    }
+  },
+];
 
 async function deleteFolder(req, res) {
   const deleteFolder = await prisma.folder.delete({
