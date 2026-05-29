@@ -7,6 +7,7 @@
   </head>
   <body>
     <h1>Upload a File</h1>
+    <%- include('./partials/errors.ejs') %>
     <form action="/files/upload/<%= folderId %>" method="POST" enctype="multipart/form-data">
       <input type="file" name="file" id="file" />
       <br />
